@@ -88,8 +88,8 @@
       </div>
       <p data-i="marketIntro">Choose how you trade keys and loot. All prices are in coins.</p>
       <div class="market-modes">
-        <label><span data-i="keyMode">Buy keys</span><select id="buy"><option value="instant" data-i="instantBuy">Instant Buy</option><option value="order" data-i="buyOrder">Buy Order</option></select></label>
-        <label><span data-i="lootMode">Sell loot</span><select id="sell"><option value="instant" data-i="instantSell">Instant Sell</option><option value="order" data-i="sellOffer">Sell Offer</option></select></label>
+        <label><span id="buy-label" data-i="keyMode">Buy keys</span><select id="buy" aria-labelledby="buy-label"><option value="instant" data-i="instantBuy">Instant Buy</option><option value="order" data-i="buyOrder">Buy Order</option></select></label>
+        <label><span id="sell-label" data-i="lootMode">Sell loot</span><select id="sell" aria-labelledby="sell-label"><option value="instant" data-i="instantSell">Instant Sell</option><option value="order" data-i="sellOffer">Sell Offer</option></select></label>
       </div>
       <details class="fold"><summary data-i="tradeSettings">Fees and model assumptions</summary>
         <div class="field-grid">
@@ -97,7 +97,7 @@
           <label><span data-i="ahTax">AH fee estimate (%)</span><input id="ahTax" type="number" min="0" max="100" step="any" required></label>
           <label><span data-i="fairy">Fairy mineshafts (%)</span><input id="fairy" type="number" min="0" max="100" step="any" required></label>
           <label><span data-i="chest">Vanguard chestplate weight</span><input id="chest" type="number" min="0" max="10000" step="1" required></label>
-          <label><span data-i="guarantee">Guarantee applies to</span><select id="guarantee"><option value="pool" data-i="poolOnly">Eligible loot pools</option><option value="any" data-i="anyPool">Any corpse (experimental)</option></select></label>
+          <label><span id="guarantee-label" data-i="guarantee">Guarantee applies to</span><select id="guarantee" aria-labelledby="guarantee-label"><option value="pool" data-i="poolOnly">Eligible loot pools</option><option value="any" data-i="anyPool">Any corpse (experimental)</option></select></label>
           <label class="check"><input id="lock" type="checkbox"><span data-i="lock">All five crystals locked</span></label>
         </div>
       </details>
