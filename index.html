@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#102d40">
   <meta name="description" content="Compare Frozen Corpse opening strategies using market prices, your mining perks and shared RNG Meter XP.">
   <title>Frozen Corpse Optimizer · Glacite Lab</title>
-  <link rel="icon" href="./assets/glacite-mark.png" type="image/png">
+  <link rel="icon" href="./assets/wiki/glacite-jewel.png" type="image/png">
   <link rel="stylesheet" href="./assets/site.css">
   <script type="module" src="./js/app.js"></script>
 </head>
@@ -26,7 +26,7 @@
   <a class="skip-link" href="#strategy" data-i="skipLink">Skip to strategy</a>
   <header class="mast">
     <div class="wrap mast-inner">
-      <a class="brand" href="#top"><img src="./assets/glacite-mark.png" width="34" height="34" alt="">Glacite <b>Lab</b></a>
+      <a class="brand" href="#top"><img src="./assets/wiki/glacite-jewel.png" width="34" height="34" alt="">Glacite <b>Lab</b></a>
       <nav data-label="nav">
         <a href="#strategy" data-i="navStrategy">Strategy</a><a href="#perks" data-i="navPerks">Perks</a><a href="#policy" data-i="navPolicy">Policy map</a><a href="#market" data-i="navMarket">Market</a>
       </nav>
@@ -43,7 +43,7 @@
         <h1><span data-i="titleA">Frozen Corpse</span> <span class="accent" data-i="titleB">Optimizer</span></h1>
         <p data-i="intro">Find which corpses to open and which drop to target with your shared RNG Meter.</p>
       </div>
-      <div class="display-case" aria-hidden="true"><div class="iso-grid"></div><div class="specimen-shadow"></div><img class="specimen" src="./assets/glacite.webp" alt="" fetchpriority="high"></div>
+      <img class="mineshaft-scene" src="./assets/wiki/glacite-mineshafts.webp" width="960" height="587" alt="" fetchpriority="high">
     </div>
     <div class="market-strip">
       <div class="feed"><strong id="feed-state"></strong><span id="feed-detail"></span></div>
@@ -96,7 +96,7 @@
           <label><span data-i="bzTax">Bazaar sale tax (%)</span><input id="bzTax" type="number" min="0" max="100" step="any" required></label>
           <label><span data-i="ahTax">AH fee estimate (%)</span><input id="ahTax" type="number" min="0" max="100" step="any" required></label>
           <label><span data-i="fairy">Fairy mineshafts (%)</span><input id="fairy" type="number" min="0" max="100" step="any" required></label>
-          <label><span data-i="chest">Vanguard chestplate weight</span><input id="chest" type="number" min="0" max="10000" step="1" required></label>
+          <label><span data-i="chest">Dead Man's Chestplate weight</span><input id="chest" type="number" min="0" max="10000" step="1" required></label>
           <label><span id="guarantee-label" data-i="guarantee">Guarantee applies to</span><select id="guarantee" aria-labelledby="guarantee-label"><option value="pool" data-i="poolOnly">Eligible loot pools</option><option value="any" data-i="anyPool">Any corpse (experimental)</option></select></label>
           <label class="check"><input id="lock" type="checkbox"><span data-i="lock">All five crystals locked</span></label>
         </div>
@@ -107,7 +107,7 @@
       </details>
     </section>
     <details class="method" id="method"><summary><svg class="icon"><use href="#i-book"/></svg><span data-i="method">How the model works</span></summary>
-      <p data-i="method1">The optimizer compares skipping, banking XP and targeting an item after observing each corpse. It maximizes long-run coins per mineshaft using a shared XP grid, weighted loot bundles and the full roll-count distribution.</p><p data-i="method2">Target weight increases with stored XP, up to 3×. The model resets XP after an early hit and spends the threshold on a guarantee that replaces one roll. It treats the dye separately. The estimate and bounds describe the discrete model.</p><p data-i="method3">Fairy shafts contain one Vanguard. Regular shafts use the selected spawn perks. Travel time, powder, order fills and price slippage are outside the coin objective. The Vanguard chestplate weight is unknown and starts at zero.</p><div class="sources"><a href="https://hypixelskyblock.minecraft.wiki/w/Frozen_Corpses" data-i="wikiCorpses">Frozen Corpses wiki</a><a href="https://hypixelskyblock.minecraft.wiki/w/RNG_Meter" data-i="wikiRng">RNG Meter wiki</a><a href="https://api.hypixel.net/" data-i="api">Hypixel API</a></div>
+      <p data-i="method1">The optimizer compares skipping, banking XP and targeting an item after observing each corpse. It maximizes long-run coins per mineshaft using a shared XP grid, weighted loot bundles and the full roll-count distribution.</p><p data-i="method2">Target weight increases with stored XP, up to 3×. The model resets XP after an early hit and spends the threshold on a guarantee that replaces one roll. It treats Frostbitten Dye separately. The estimate and bounds describe the discrete model.</p><p data-i="method3">Fairy shafts contain one Vanguard. Regular shafts use the selected spawn perks. Travel time, powder, order fills and price slippage are outside the coin objective. The drop weight of Dead Man's Chestplate is unknown and starts at zero.</p><div class="sources"><a href="https://hypixelskyblock.minecraft.wiki/w/Frozen_Corpses" data-i="wikiCorpses">Frozen Corpses wiki</a><a href="https://hypixelskyblock.minecraft.wiki/w/RNG_Meter" data-i="wikiRng">RNG Meter wiki</a><a href="https://api.hypixel.net/" data-i="api">Hypixel API</a><a id="image-credits" href="https://github.com/exhaust-pipe/Glacite_Lab/blob/main/README.md#wiki-artwork" data-i="imageCredits">Wiki image credits</a></div>
     </details>
   </main>
   <footer class="wrap"><div><strong>Glacite Lab</strong><span data-i="fan">Independent Hypixel SkyBlock fan project.</span></div><a id="docs" href="https://github.com/exhaust-pipe/Glacite_Lab/blob/main/README.md" data-i="docs">Read the documentation</a></footer>

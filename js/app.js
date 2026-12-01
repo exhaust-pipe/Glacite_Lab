@@ -1,5 +1,5 @@
 import { CORPSES, ITEMS } from "./data.js";
-import { COPY, translate } from "./i18n.js";
+import { formatAmount, formatInteger, formatNumber, translate } from "./i18n.js";
 import { buildModel, DEFAULTS, inspect, MAX_PERKS, MAX_XP, NO_PERKS, perkEffects, policyBands, STEP, TARGETS } from "./model.js";
 import { positive, refreshMarket, valueMarket } from "./market.js";
 import { REFERENCE } from "./reference.js";
@@ -31,16 +31,8 @@ function row(body, values) {
 let language = read("language") === "zh" ? "zh" : "en";
 const t = (key, vars) => translate(language, key, vars);
 const locale = () => language === "zh" ? "zh-CN" : "en-US";
-let number, compact, decimals, date;
-function formats() {
-  number = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
-  decimals = new Intl.NumberFormat(locale(), { maximumFractionDigits: 3 });
-  compact = new Intl.NumberFormat(locale(), { notation: "compact", maximumFractionDigits: 2 });
-  date = new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" });
-}
-const amount = n => Number.isFinite(n) ? (Math.abs(n) >= 100000 ? compact : decimals).format(n) : "—";
-const coin = n => Number.isFinite(n) ? decimals.format(n) : "—";
-const actionName = id => id === "skip" || id === "none" ? t(id) : t("openTarget", { item: ITEMS[id][language] });
+let date;
+const actionName = id => id === "skip" || id === "none" ? t(id) : t("openTarget", { item: ITEMS[id].en });
 const saved = read("preferences") || {};
 const config = { ...DEFAULTS };
 const overrides = Object.fromEntries(Object.entries(saved.overrides || {}).filter(([id, n]) => Object.hasOwn(ITEMS, id) && positive(n)));
@@ -68,7 +60,6 @@ function createPerks() {
     const copy = node("div");
     const label = translatedText(node("label"), id);
     label.htmlFor = id;
-    if (language === "zh") label.title = COPY[id][0];
     const hint = translatedText(node("span", null, "hint"), id === "blueCheese" ? "blueInfo" : id + "Info");
     hint.id = id + "-hint";
     copy.append(label, hint);
@@ -141,7 +132,6 @@ function drawPerks() {
     button.disabled = plus ? config[adjust] >= MAX_PERKS[adjust] : config[adjust] <= 0;
     button.setAttribute("aria-label", t(plus ? "increase" : "decrease", { perk: t(adjust) }));
   }
-  for (const id of Object.keys(MAX_PERKS)) document.querySelector(`label[for="${id}"]`).title = language === "zh" ? COPY[id][0] : "";
   for (const [button, preset] of [["max-perks", MAX_PERKS], ["no-perks", NO_PERKS]]) {
     $(button).setAttribute("aria-pressed", String(Object.entries(preset).every(([key, value]) => config[key] === value)));
   }
@@ -149,7 +139,7 @@ function drawPerks() {
   const percent = new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 1 });
   $("effect-roll").textContent = percent.format(effects.extraRoll);
   $("effect-key").textContent = percent.format(effects.saveKey);
-  $("effect-count").textContent = decimals.format(effects.normalCount);
+  $("effect-count").textContent = formatNumber(effects.normalCount);
 }
 
 function drawFeed() {
@@ -175,7 +165,7 @@ function drawFeed() {
 
 function drawState() {
   $("solve-state").textContent = state === "missing" ? t("missing", { n: brokenIds().size }) :
-    state === "waiting" && iteration ? t("solving", { n: number.format(iteration) }) : t(state);
+    state === "waiting" && iteration ? t("solving", { n: formatInteger(iteration) }) : t(state);
   $("strategy").setAttribute("aria-busy", String(state === "waiting"));
 }
 
@@ -191,15 +181,20 @@ function drawCurrent() {
     const gain = c?.xp ?? Math.round(corpse.xp * effects.xpFactor);
     const identity = node("div", null, "corpse-cell");
     const name = node("div");
-    name.append(node("strong", corpse[language]), node("small", "+" + number.format(gain) + " XP"));
-    identity.append(node("span", null, "mineral " + corpse.id), name);
+    name.append(node("strong", corpse.en), node("small", "+" + formatInteger(gain) + " XP"));
+    const icon = node("img", null, "corpse-icon " + corpse.id);
+    icon.src = "./assets/wiki/" + corpse.id + ".png";
+    icon.alt = "";
+    icon.width = 36;
+    icon.height = 36;
+    identity.append(icon, name);
     const choice = c && result ? inspect(c, result.bias, xp, result.step) : null;
     const action = choice?.action;
     const badge = action ? node("span", actionName(action), "action " + (action === "skip" ? "skip" : action === "none" ? "bank" : "target")) : "—";
-    const margin = choice ? node("span", (choice.margin > 0 ? "+" : "") + amount(choice.margin), choice.margin >= 0 ? "positive" : "negative") : "—";
-    if (choice) margin.title = coin(choice.margin);
+    const margin = choice ? node("span", (choice.margin > 0 ? "+" : "") + formatAmount(choice.margin), choice.margin >= 0 ? "positive" : "negative") : "—";
+    if (choice) margin.title = formatNumber(choice.margin);
     row($("decisions"), [identity, badge, margin]);
-    row($("break-rows"), [corpse[language], coin(c?.loot), corpse.key ? coin(c?.cost) : t("keyFree"), coin(c?.base), decimals.format(c?.rolls ?? corpse.minRolls + 1.5 + effects.extraRoll), number.format(gain)]);
+    row($("break-rows"), [corpse.en, formatNumber(c?.loot), corpse.key ? formatNumber(c?.cost) : t("keyFree"), formatNumber(c?.base), formatNumber(c?.rolls ?? corpse.minRolls + 1.5 + effects.extraRoll), formatInteger(gain)]);
   });
 }
 
@@ -211,28 +206,28 @@ function actionColor(id) {
 function drawPolicy() {
   const chart = $("chart"), legend = $("legend"), intervals = $("band-rows");
   chart.replaceChildren(); legend.replaceChildren(); intervals.replaceChildren();
-  $("grid-step").textContent = t("precision", { n: number.format(STEP) });
+  $("grid-step").textContent = t("precision", { n: formatInteger(STEP) });
   if (!result) { chart.append(node("span", t("mapEmpty"), "meta")); return; }
   const used = new Set();
   for (const [i, corpse] of model.corpses.entries()) {
     const line = node("div", null, "chart-row");
     const track = node("div", null, "track");
-    line.append(node("strong", CORPSES[i][language]), track);
+    line.append(node("strong", CORPSES[i].en), track);
     const policy = result.policies[i];
     for (const band of policyBands(policy, corpse, result.step)) {
       const segment = node("i");
       segment.style.width = 100 * band.length / policy.length + "%";
       segment.style.backgroundColor = actionColor(band.id);
-      segment.title = number.format(band.from) + " – " + number.format(band.to) + " XP · " + actionName(band.id);
+      segment.title = formatInteger(band.from) + " – " + formatInteger(band.to) + " XP · " + actionName(band.id);
       track.append(segment);
       used.add(band.id);
-      row(intervals, [CORPSES[i][language], number.format(band.from), number.format(band.to), actionName(band.id)]);
+      row(intervals, [CORPSES[i].en, formatInteger(band.from), formatInteger(band.to), actionName(band.id)]);
     }
     chart.append(line);
   }
   const scale = node("div", null, "chart-scale");
   const labels = node("div", null, "scale");
-  labels.append(node("span", "0 XP"), node("span", amount(MAX_XP) + " XP"));
+  labels.append(node("span", "0 XP"), node("span", formatAmount(MAX_XP) + " XP"));
   scale.append(node("span"), labels); chart.append(scale);
   for (const id of used) {
     const entry = node("span");
@@ -243,12 +238,12 @@ function drawPolicy() {
 }
 
 function drawResults() {
-  $("profit").textContent = result ? amount(result.estimate) : "—";
-  $("profit").title = result ? coin(result.estimate) : "";
-  $("bounds").textContent = result ? t("modelRange") + " " + number.format(Math.floor(result.low)) + " – " + number.format(Math.ceil(result.high)) : t(state === "waiting" ? "waiting" : "noSolution");
+  $("profit").textContent = result ? formatAmount(result.estimate) : "—";
+  $("profit").title = result ? formatNumber(result.estimate) : "";
+  $("bounds").textContent = result ? t("modelRange") + " " + formatInteger(Math.floor(result.low)) + " – " + formatInteger(Math.ceil(result.high)) : t(state === "waiting" ? "waiting" : "noSolution");
   const best = model ? TARGETS.reduce((a, b) => prices.sell[b] / ITEMS[b].xp > prices.sell[a] / ITEMS[a].xp ? b : a) : null;
-  $("top-target").textContent = best ? ITEMS[best][language] : "—";
-  $("top-rate").textContent = best ? decimals.format(prices.sell[best] / ITEMS[best].xp) + " " + t("perXP") : "—";
+  $("top-target").textContent = best ? ITEMS[best].en : "—";
+  $("top-rate").textContent = best ? formatNumber(prices.sell[best] / ITEMS[best].xp) + " " + t("perXP") : "—";
   $("top-rate").parentElement.title = t("rateTip");
   drawState(); drawCurrent(); drawPolicy();
 }
@@ -277,15 +272,15 @@ function drawPrices() {
   let matches = 0;
   for (const [id, { tr, input }] of priceRows) {
     const item = ITEMS[id], q = snapshot.quotes[id] || {};
-    const name = item[language], cells = tr.cells;
+    const name = item.en, cells = tr.cells;
     const visible = (!$("missing-only").checked || missing.has(id)) && (!query || [id, item.en, item.zh].some(v => v.toLowerCase().includes(query)));
     tr.hidden = !visible;
     if (visible) matches++;
     tr.classList.toggle("missing-row", missing.has(id));
-    cells[0].textContent = name; cells[0].title = item.en;
+    cells[0].textContent = name;
     [q.ask, q.bid, q.ah, q.npc || null, prices.sell[id]].forEach((value, i) => {
-      cells[i + 1].textContent = coin(value);
-      cells[i + 1].title = coin(value);
+      cells[i + 1].textContent = formatNumber(value);
+      cells[i + 1].title = formatNumber(value);
     });
     input.placeholder = t("quoteAuto");
     input.setAttribute("aria-label", t("overrideLabel", { item: name }));
@@ -359,7 +354,7 @@ async function refresh() {
 }
 
 function applyLanguage() {
-  formats();
+  date = new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" });
   document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   document.title = t("pageTitle");
   document.querySelector('meta[name="description"]').content = t("description");
@@ -367,8 +362,9 @@ function applyLanguage() {
   for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", t(el.dataset.label));
   for (const el of document.querySelectorAll("[data-placeholder]")) el.placeholder = t(el.dataset.placeholder);
   for (const el of document.querySelectorAll("[data-lang]")) el.setAttribute("aria-pressed", String(el.dataset.lang === language));
-  for (const el of document.querySelectorAll("[data-max-xp]")) el.textContent = amount(MAX_XP) + " XP";
+  for (const el of document.querySelectorAll("[data-max-xp]")) el.textContent = formatAmount(MAX_XP) + " XP";
   $("docs").href = "https://github.com/exhaust-pipe/Glacite_Lab/blob/main/" + (language === "en" ? "README.md" : "README.zh-CN.md");
+  $("image-credits").href = $("docs").href + (language === "en" ? "#wiki-artwork" : "#wiki-图片来源");
   drawPerks(); drawFeed(); drawPrices(); drawResults();
 }
 function setXP(value, source) {

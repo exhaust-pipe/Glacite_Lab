@@ -1,4 +1,5 @@
 // Bundle weights and quantities from the Frozen Corpses loot tables. See README for sources.
+// Display the English item name in both interfaces. Chinese item names are search aliases.
 export const ITEMS = {
   BEJEWELED_HANDLE: { en: "Bejeweled Handle", zh: "镶宝石的手柄", xp: 0, market: "BZ", npc: 0 },
   GLACITE_AMALGAMATION: { en: "Glacite Amalgamation", zh: "冰川石聚合物", xp: 60000, market: "BZ", npc: 0 },
@@ -166,8 +167,8 @@ const VANGUARD = [
 ];
 
 export const CORPSES = [
-  { id: "lapis", en: "Lapis", zh: "青金石", key: null, minRolls: 3, xp: 500, dye: 1 / 250000, crystalWeight: 0, pool: LAPIS },
-  { id: "tungsten", en: "Tungsten", zh: "钨", key: "TUNGSTEN_KEY", minRolls: 4, xp: 2500, dye: 1 / 25000, crystalWeight: 200, pool: METAL },
-  { id: "umber", en: "Umber", zh: "棕土", key: "UMBER_KEY", minRolls: 4, xp: 2500, dye: 1 / 25000, crystalWeight: 200, pool: METAL },
-  { id: "vanguard", en: "Vanguard", zh: "先锋", key: "SKELETON_KEY", minRolls: 5, xp: 25000, dye: 1 / 10000, crystalWeight: 600, pool: VANGUARD },
+  { id: "lapis", en: "Lapis", key: null, minRolls: 3, xp: 500, dye: 1 / 250000, crystalWeight: 0, pool: LAPIS },
+  { id: "tungsten", en: "Tungsten", key: "TUNGSTEN_KEY", minRolls: 4, xp: 2500, dye: 1 / 25000, crystalWeight: 200, pool: METAL },
+  { id: "umber", en: "Umber", key: "UMBER_KEY", minRolls: 4, xp: 2500, dye: 1 / 25000, crystalWeight: 200, pool: METAL },
+  { id: "vanguard", en: "Vanguard", key: "SKELETON_KEY", minRolls: 5, xp: 25000, dye: 1 / 10000, crystalWeight: 600, pool: VANGUARD },
 ];

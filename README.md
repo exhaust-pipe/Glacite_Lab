@@ -7,9 +7,11 @@ Glacite Lab helps Hypixel SkyBlock players decide whether to open a Lapis, Tungs
 ## Use the optimizer
 
 1. Set your **Perk loadout**. Each level is editable. **No perks** and **Max perks** change the six perk settings together. A first visit starts with max perks and an English interface.
-2. Under **Market prices**, choose how you buy keys and sell loot. Expand **Fees and model assumptions** to set taxes, the Fairy mineshaft share, crystal locks, the unknown Vanguard chestplate weight and guarantee eligibility.
+2. Under **Market prices**, choose how you buy keys and sell loot. Expand **Fees and model assumptions** to set taxes, the Fairy mineshaft share, crystal locks, the unknown drop weight of Dead Man's Chestplate and guarantee eligibility.
 3. Enter your current **Shared RNG Meter** XP. Each row gives the recommended action and the marginal value of opening that corpse. **Open · Bank XP** leaves the target unselected. **Target** means opening with the named drop selected.
 4. Use the **RNG policy map** to see where the action changes as XP accumulates. Its table lists the inclusive grid intervals. The current decision evaluates your exact XP, including guarantee thresholds between grid points.
+
+Item names, corpse types and perk names appear in English in both interfaces. Both use the same currency notation, such as **1.25M coins** and **coins / XP**. The market search accepts English names, Chinese aliases and Hypixel item IDs.
 
 The page recalculates after changes. Switching between **EN** and **中文** keeps your inputs and the current solution. This browser remembers your language, settings, XP and price overrides.
 
@@ -19,7 +21,7 @@ The page recalculates after changes. Switching between **EN** and **中文** kee
 | --- | --- | --- |
 | Resourceful | 0–5 | Each level gives a 1% chance to keep the key. |
 | Gifts from the Departed | 0–100 | Each effective level adds 0.2 percentage points to the chance of one extra loot roll. |
-| Dead Man’s Chest | 0–50 | Each effective level adds 0.5 percentage points to the chance of one extra corpse in a regular mineshaft. |
+| Dead Man's Chest | 0–50 | Each effective level adds 0.5 percentage points to the chance of one extra corpse in a regular mineshaft. |
 | Corpse milestone | None, I–VII | II and V each add 10 points to the extra-corpse chance. III and VI each add 10 points to the extra-roll chance. |
 | Blue Cheese Goblin Omelette | Off / on | Adds one effective level to each learned HotM perk above, including at its trained cap. A level-zero perk stays locked. |
 | Pity | 0–10 | Each level adds 1% to corpse RNG Meter XP. |
@@ -40,7 +42,7 @@ Opening the page requests fresh prices. Automatic updates run every 60 seconds w
 - Base rolls are uniformly distributed over 3–6 for Lapis, 4–7 for Tungsten and Umber, and 5–8 for Vanguard. The extra-roll chance mixes the base roll distribution with one additional roll. Pity scales the respective base XP awards of 500, 2,500, 2,500 and 25,000.
 - Stored XP multiplies the selected bundle weight by `1 + min(2 × stored XP / required XP, 2)`. The pool is renormalized. Stack sizes contribute to sale value. Frostbitten Dye replaces a normal roll and its meter boost is approximated by scaling the odds. The model resets XP at corpse settlement after a natural target hit below threshold. A guarantee replaces one roll with one target item, spends its required XP and then awards the corpse XP.
 - A Web Worker uses relative value iteration with a coarse starting grid, then solves at **2,500 XP** steps through **5,050,000 XP** with linear interpolation. The displayed profit interval comes from the final Bellman residuals. Its width describes numerical uncertainty in the discrete model. **Best redemption rate** is net sale value per required XP and can differ from the recommended target.
-- Regular encounters use 50% Lapis, 25% Tungsten and 25% Umber. Locked crystals are excluded. Unlocked crystals retain weight and have zero coin value. Tungsten/Umber weights sum to 6,440 locked and 6,640 unlocked. The default Vanguard chestplate weight is zero because its weight is unknown. The default guarantee requires an eligible loot pool; the any-corpse option is experimental.
+- Regular encounters use 50% Lapis, 25% Tungsten and 25% Umber. Locked crystals are excluded. Unlocked crystals retain weight and have zero coin value. Tungsten/Umber weights sum to 6,440 locked and 6,640 unlocked. The drop weight of Dead Man's Chestplate is unknown and defaults to zero. The default guarantee requires an eligible loot pool; the any-corpse option is experimental.
 - The objective covers coins from corpses and keys. It omits travel time, powder valuation, one-time milestone rewards, order slippage and capital constraints.
 
 ## Run locally
@@ -58,6 +60,16 @@ node --test
 ```
 
 GitHub Pages serves the root of `main`. `js/data.js` holds the bundles and targets, `js/model.js` implements the solver, `js/market.js` resolves quotes, and `js/i18n.js` contains the interface translations.
+
+## Wiki artwork
+
+| Where it appears | Original file on the Hypixel SkyBlock Wiki | Wiki uploader |
+| --- | --- | --- |
+| Header scene | [Glacite Mineshafts](https://hypixelskyblock.minecraft.wiki/w/File:Glacite_Mineshafts.png) | LunaBot |
+| Site icon | [Glacite Jewel](https://hypixelskyblock.minecraft.wiki/w/File:Glacite_Jewel.png) | LunaBot |
+| Opening strategy | [Lapis](https://hypixelskyblock.minecraft.wiki/w/File:Lapis_Corpse_%28standing%29.PNG) · [Tungsten](https://hypixelskyblock.minecraft.wiki/w/File:Tungsten_Corpse_%28standing%29.PNG) · [Umber](https://hypixelskyblock.minecraft.wiki/w/File:Umber_Corpse_%28standing%29.PNG) · [Vanguard](https://hypixelskyblock.minecraft.wiki/w/File:Vanguard_Corpse_%28standing%29.PNG) | AAAHHHHAHHAAHAAH |
+
+The header uses a 960 px WebP version of the Wiki screenshot. The item and corpse icons use the original PNGs. The file pages credit the artwork. The Wiki cites [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) for its contributions. The Glacite Jewel texture belongs to Hypixel Inc. and is covered by the [SkyBlock Resource Pack License](https://hypixelskyblock.minecraft.wiki/w/Template:License/SkyBlockResourcePack/Text).
 
 ## Sources and license
 
