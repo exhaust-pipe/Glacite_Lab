@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CORPSES, ITEMS } from "../js/data.js";
-import { buildModel, DEFAULTS, inspect, MAX_XP, NO_PERKS, outcome, perkEffects, policyBands, solve } from "../js/model.js";
+import { bestRedemption, buildModel, DEFAULTS, inspect, openingPlan, requiredQuotes, MAX_XP, NO_PERKS, outcome, perkEffects, policyBands, solve } from "../js/model.js";
 import { valueMarket } from "../js/market.js";
 import { REFERENCE } from "../js/reference.js";
 
@@ -80,7 +80,9 @@ test("non-grid guarantees, crystal weights, unknown chestplate weight and pool e
   const locket = any.targets.find(t => t.id === "SHATTERED_PENDANT");
   near(outcome(any, locket, 2400000).miss, 1);
   assert.equal(outcome(any, locket, 2500000).guaranteed, true);
-  assert.ok(!normal.corpses[3].targets.some(t => t.id === "DEAD_MANS_CHESTPLATE"));
+  const chest = normal.corpses[3].targets.find(t => t.id === "DEAD_MANS_CHESTPLATE");
+  near(chest.probability, 0);
+  assert.equal(outcome(normal.corpses[3], chest, 12000).guaranteed, true);
   assert.ok(fixture({ chest: 20 }).corpses[3].targets.some(t => t.id === "DEAD_MANS_CHESTPLATE"));
   assert.ok(fixture({ lock: false }).corpses[1].loot < metal.loot);
   near(fixture({ lock: false }).corpses[0].loot, normal.corpses[0].loot);
@@ -110,4 +112,96 @@ test("Bellman objective, policy IDs and inclusive intervals agree with exact ins
   const simple = solve(flat, () => {}, { step: 25000 });
   near(simple.low, 400); near(simple.high, 400);
   assert.ok(Object.values(ITEMS).every(item => item.en && item.zh));
+});
+
+test("layout probabilities preserve the two spawn trials, type mix and exclusive Fairy encounter", () => {
+  for (const settings of [DEFAULTS, NO_PERKS, { fairy: 0 }, { fairy: 100 }]) {
+    const m = fixture(settings), config = { ...DEFAULTS, ...settings };
+    const f = config.fairy / 100, p = perkEffects(config).extraCorpse;
+    const sizes = [0, 0, 0, 0, 0], byType = [0, 0, 0, 0];
+    m.layouts.forEach(({ types, probability }) => {
+      sizes[types.length] += probability;
+      if (types.includes(3)) assert.deepEqual(types, [3]);
+      for (const c of types) byType[c] += probability;
+    });
+    near(sizes[1], f); near(sizes[2], (1 - f) * (1 - p) / 2);
+    near(sizes[3], (1 - f) / 2); near(sizes[4], (1 - f) * p / 2);
+    byType.forEach((v, i) => near(v, m.count * m.frequencies[i]));
+  }
+});
+
+const toyCorpse = (base, xp = 0, targets = []) => ({
+  base, xp, targets, baseRoll: 0, rolls: 3, minRolls: 3, extraRoll: 0,
+});
+
+test("profit denominators and the option to leave belong to the selected objective", () => {
+  const layouts = [{ types: [0, 0], probability: .75 }, { types: [1], probability: .25 }];
+  const m = { corpses: [toyCorpse(10), toyCorpse(100)], layouts };
+  const opts = { step: 50000, tolerance: .000001 };
+  const shaft = solve(m, undefined, opts), choose = { ...opts, objective: "corpse" };
+  near(shaft.low, 40); near(shaft.high, 40);
+  near(solve(m, undefined, choose).estimate, 100);
+  near(solve(m, undefined, { ...choose, available: [0] }).estimate, 10);
+  const none = { ...m, corpses: [toyCorpse(-10), toyCorpse(-3)] };
+  near(solve(none, undefined, opts).estimate, 0);
+  near(solve(none, undefined, choose).estimate, -3);
+  assert.throws(() => solve(m, undefined, { ...choose, available: [] }), /at least one/);
+});
+
+test("a known inventory can fund a guarantee, change opening order and skip a loss", () => {
+  const target = { id: "prize", threshold: 1000, probability: 0, share: 0, gainPerHit: 0, price: 20 };
+  const m = { corpses: [toyCorpse(-4, 1000), toyCorpse(-2, 0, [target])] };
+  const s = { bias: new Float64Array(6), step: 1000 };
+  const look = (types, xp) => openingPlan(m, s, types)(xp);
+  assert.equal(look([0], 0).next, null);
+  assert.equal(look([1], 999).next, null);
+  assert.deepEqual(look([1, 0], 0).next, { c: 0, action: "none", margin: 14 });
+  assert.deepEqual(look([1], 1000).next, { c: 1, action: "prize", margin: 18 });
+  assert.deepEqual(look([0, 0], 0).choices.length, 1);
+  assert.equal(look([], 0).next, null);
+});
+
+test("a repeatable charge and redemption cycle pays once per shaft or once per two openings", () => {
+  const target = { id: "prize", threshold: 50000, probability: 0, share: 0, gainPerHit: 0, price: 20 };
+  const m = { corpses: [toyCorpse(-4, 50000), toyCorpse(-2, 0, [target])],
+    layouts: [{ types: [0, 1], probability: 1 }] };
+  for (const [objective, expected] of [["shaft", 14], ["corpse", 7]]) {
+    const sol = solve(m, undefined, { objective, step: 50000, tolerance: .000001 });
+    near(sol.low, expected, .000001); near(sol.high, expected, .000001);
+  }
+});
+
+test("natural target boosts end on the first hit and that corpse still earns its XP", () => {
+  const t = { id: "prize", threshold: 1000, probability: .2, share: .2, price: 20, gainPerHit: 20 };
+  const c = { ...toyCorpse(15, 100, [t]), minRolls: 2, rolls: 3.75, extraRoll: .25 };
+  const xp = 500, p = 1 / 3;
+  let miss = 0, extra = 0;
+  for (let n = 2; n <= 5; n++) for (const bonus of [0, 1]) {
+    const weight = (bonus ? .25 : .75) / 4;
+    miss += weight * (1 - p) ** (n + bonus);
+    for (let k = 0; k < n + bonus; k++) extra += weight * (1 - p) ** k * (p - .2) * 20;
+  }
+  const roll = outcome(c, t, xp);
+  near(roll.miss, miss); near(roll.reward, 15 + extra);
+  const bias = Float64Array.from({ length: 11 }, (_, i) => i * .1);
+  const choice = inspect(c, bias, xp, 100);
+  assert.equal(choice.action, "prize");
+  near(choice.margin, roll.reward + miss * bias[6] + (1 - miss) * bias[1] - bias[5]);
+  near(outcome(c, { ...t, bundleValue: 37 }, 1000).reward, c.base + 37 - c.baseRoll);
+});
+
+test("eligible pools and kept keys govern redemption values and required prices", () => {
+  const prices = valueMarket(REFERENCE, {}, DEFAULTS);
+  const m = buildModel(DEFAULTS, prices);
+  assert.notEqual(bestRedemption(m, [0]).id, "SHATTERED_PENDANT");
+  assert.equal(bestRedemption(m, [3]).id, "SHATTERED_PENDANT");
+  const kept = buildModel({ ...DEFAULTS, keepSkeleton: true }, prices);
+  assert.ok(kept.corpses[3].loot > m.corpses[3].loot);
+  near(kept.corpses[3].cost, m.corpses[3].cost);
+  const missing = [{ id: "SKELETON_KEY", side: "buy" }, { id: "SKELETON_KEY", side: "sell" }, { id: "SHATTERED_PENDANT", side: "sell" }];
+  assert.deepEqual(requiredQuotes(DEFAULTS, { missing }, [0]), []);
+  assert.deepEqual(requiredQuotes(DEFAULTS, { missing }, [1]), [missing[1]]);
+  assert.deepEqual(requiredQuotes({ ...DEFAULTS, keepSkeleton: true }, { missing }, [1]), [missing[0]]);
+  assert.deepEqual(requiredQuotes({ ...DEFAULTS, guarantee: "any" }, { missing }, [0]), missing.slice(1));
+  assert.deepEqual(CORPSES[0].pool.filter(([id]) => id === "FINE_PERIDOT_GEM").map(r => r.slice(1)), [[125, 2], [250, 1]]);
 });

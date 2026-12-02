@@ -52,9 +52,11 @@
     <noscript><p>Enable JavaScript to run the optimizer. 请启用 JavaScript 以运行优化器。</p></noscript>
     <div class="workspace">
       <section class="panel strategy" id="strategy" aria-labelledby="strategy-title">
-        <div class="panel-title"><span class="tile"><svg class="icon"><use href="#i-chart"/></svg></span><h2 id="strategy-title" data-i="strategy">Opening strategy</h2></div>
+        <div class="panel-head"><div class="panel-title"><span class="tile"><svg class="icon"><use href="#i-chart"/></svg></span><h2 id="strategy-title" data-i="strategy">Opening strategy</h2></div>
+          <label class="objective"><span data-i="objective">Optimize profit</span><select id="objective"><option value="shaft" data-i="perShaft">Per mineshaft</option><option value="corpse" data-i="perCorpse">Per opened corpse</option></select></label>
+        </div>
         <div class="stats">
-          <div class="stat primary"><span class="stat-label" data-i="profit">Net profit / mineshaft</span><div class="stat-value"><strong id="profit">—</strong> <small data-i="coins">coins</small></div><span class="stat-sub" id="bounds"></span></div>
+          <div class="stat primary"><span class="stat-label" id="profit-label">Net profit / mineshaft</span><div class="stat-value"><strong id="profit">—</strong> <small data-i="coins">coins</small></div><span class="stat-sub" id="bounds"></span></div>
           <div class="stat secondary"><span class="stat-label" data-i="redemption">Best redemption rate</span><div class="target-name" id="top-target">—</div><span class="stat-sub" id="top-rate"></span></div>
         </div>
         <div class="meter">
@@ -62,6 +64,15 @@
           <input class="range" type="range" id="xp-range" min="0" max="5050000" step="1" value="0" data-label="meterSlider">
           <div class="scale"><span>0 XP</span><span data-max-xp></span></div>
         </div>
+        <details id="shaft-planner" class="fold"><summary data-i="shaftPlanner">Plan this mineshaft</summary>
+          <p data-i="shaftHint">Enter the corpses still available. After each opening, update the counts and XP.</p>
+          <div class="type-inputs" id="shaft-counts"></div><button id="clear-counts" type="button" class="text-button" data-i="clearCounts">Clear counts</button>
+        </details>
+        <fieldset id="corpse-picker" hidden><legend data-i="availableTypes">Types available for each opening</legend>
+          <div class="type-inputs" id="available-types"></div>
+        </fieldset>
+        <p id="decision-context" class="decision-context"></p>
+        <div id="next-opening" class="next-opening" hidden><span data-i="nextOpening">Next opening</span><strong id="next-choice"></strong></div>
         <div class="table-box"><table class="decisions">
           <thead><tr><th scope="col" data-i="corpse">Corpse</th><th scope="col" data-i="action">Recommended action</th><th scope="col" data-i="margin">Opening value</th></tr></thead><tbody id="decisions"></tbody>
         </table></div>
@@ -100,6 +111,10 @@
           <label><span id="guarantee-label" data-i="guarantee">Guarantee applies to</span><select id="guarantee" aria-labelledby="guarantee-label"><option value="pool" data-i="poolOnly">Eligible loot pools</option><option value="any" data-i="anyPool">Any corpse (experimental)</option></select></label>
           <label class="check"><input id="lock" type="checkbox"><span data-i="lock">All five crystals locked</span></label>
         </div>
+        <fieldset class="key-reuse"><legend data-i="reuseKeys">Keep dropped keys for future openings</legend>
+          <div class="type-inputs"><label class="check"><input id="keepTungsten" type="checkbox">Tungsten Key</label><label class="check"><input id="keepUmber" type="checkbox">Umber Key</label><label class="check"><input id="keepSkeleton" type="checkbox">Skeleton Key</label></div>
+          <p class="hint" data-i="reuseHint">A kept key is valued at the purchase it replaces. Enable this for keys you expect to consume.</p>
+        </fieldset>
       </details>
       <details class="fold" id="quotes"><summary data-i="quoteTitle">Item prices and manual overrides</summary><p data-i="marketNote">An override sets both sides before tax. Clear it to restore the market quote. NPC sale floors apply automatically.</p>
         <div class="price-tools"><input type="search" id="search" data-label="search" data-placeholder="search"><label class="check"><input id="missing-only" type="checkbox"><span data-i="missingOnly">Missing only</span></label></div>
@@ -107,7 +122,7 @@
       </details>
     </section>
     <details class="method" id="method"><summary><svg class="icon"><use href="#i-book"/></svg><span data-i="method">How the model works</span></summary>
-      <p data-i="method1">The optimizer compares skipping, banking XP and targeting an item after observing each corpse. It maximizes long-run coins per mineshaft using a shared XP grid, weighted loot bundles and the full roll-count distribution.</p><p data-i="method2">Target weight increases with stored XP, up to 3×. The model resets XP after an early hit and spends the threshold on a guarantee that replaces one roll. It treats Frostbitten Dye separately. The estimate and bounds describe the discrete model.</p><p data-i="method3">Fairy shafts contain one Vanguard. Regular shafts use the selected spawn perks. Travel time, powder, order fills and price slippage are outside the coin objective. The drop weight of Dead Man's Chestplate is unknown and starts at zero.</p><div class="sources"><a href="https://hypixelskyblock.minecraft.wiki/w/Frozen_Corpses" data-i="wikiCorpses">Frozen Corpses wiki</a><a href="https://hypixelskyblock.minecraft.wiki/w/RNG_Meter" data-i="wikiRng">RNG Meter wiki</a><a href="https://api.hypixel.net/" data-i="api">Hypixel API</a><a id="image-credits" href="https://github.com/exhaust-pipe/Glacite_Lab/blob/main/README.md#wiki-artwork" data-i="imageCredits">Wiki image credits</a></div>
+      <p data-i="method1">Profit per mineshaft averages over complete layouts. Within each layout the solver chooses the next corpse and meter target or leaves. Profit per opened corpse assumes you can choose any enabled type at every opening.</p><p data-i="method2">The model boosts a selected bundle until its first hit. A natural hit clears stored XP. A guarantee replaces one roll and spends its threshold. In both cases the model credits the new corpse XP after settlement. The profit range measures numerical error on the finite XP grid.</p><p data-i="method3">Fairy shafts contain one Vanguard. Regular shafts have two guaranteed corpses and two independent chances for an extra one. The model assumes all types in a shaft are known before opening. Travel time and powder have no coin value here. Vanguard chestplate weight is unknown and defaults to zero.</p><div class="sources"><a href="https://hypixelskyblock.minecraft.wiki/w/Frozen_Corpses" data-i="wikiCorpses">Frozen Corpses wiki</a><a href="https://hypixelskyblock.minecraft.wiki/w/RNG_Meter" data-i="wikiRng">RNG Meter wiki</a><a href="https://api.hypixel.net/" data-i="api">Hypixel API</a><a id="image-credits" href="https://github.com/exhaust-pipe/Glacite_Lab/blob/main/README.md#wiki-artwork" data-i="imageCredits">Wiki image credits</a></div>
     </details>
   </main>
   <footer class="wrap"><div><strong>Glacite Lab</strong><span data-i="fan">Independent Hypixel SkyBlock fan project.</span></div><a id="docs" href="https://github.com/exhaust-pipe/Glacite_Lab/blob/main/README.md" data-i="docs">Read the documentation</a></footer>
